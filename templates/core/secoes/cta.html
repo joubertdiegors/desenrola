@@ -12,7 +12,9 @@ No desktop o texto fica à esquerda e o botão à direita; no celular tudo
 centraliza e o botão ocupa a largura disponível.
 
 O destino continua sendo o cadastro de conta -- a única ação que esta
-faixa sempre teve.
+faixa sempre teve. Exceção: Sistema pode FECHAR o cadastro
+(`site_config.signup_disabled`) -- faixa some junto com os outros
+botões de "Criar minha conta" do site, e não some sozinha.
 
 Contexto: secoes.cta.
 {% endcomment %}
@@ -22,7 +24,7 @@ Contexto: secoes.cta.
       <h2>{{ secoes.cta.title }}</h2>
       {% if secoes.cta.text %}<p>{{ secoes.cta.text }}</p>{% endif %}
     </div>
-    {% if secoes.cta.button %}
+    {% if secoes.cta.button and not site_config.signup_disabled %}
     <a class="home-cta-botao" href="{% url 'accounts:signup' %}">{{ secoes.cta.button }} <span aria-hidden="true">→</span></a>
     {% endif %}
   </div>

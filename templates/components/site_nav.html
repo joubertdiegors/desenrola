@@ -14,9 +14,17 @@ A barra inteira só aparece quando a parte "navbar" está ativa. Desligada,
 o cabeçalho simplesmente não existe -- e não fica faixa vazia no lugar,
 porque quem some é o `<header>`.
 
-Os botões de entrar e criar conta continuam sendo ESTRUTURA do produto:
-o que se administra é o texto deles, não a existência. Um site de gerar
-cartas sem porta de entrada não é uma configuração, é um defeito.
+O botão de ENTRAR continua sendo ESTRUTURA do produto: o que se
+administra é o texto dele, não a existência. Um site de gerar cartas
+sem porta de entrada não é uma configuração, é um defeito.
+
+CRIAR CONTA PODE SOMAR, DESDE A ETAPA DE FECHAR O CADASTRO
+-----------------------------------------------------------
+`site_config.signup_disabled` (Sistema, no Backoffice) esconde os dois
+botões de "Criar minha conta" desta barra -- e os de toda outra tela
+pública que leva ao cadastro. É uma decisão administrativa explícita,
+não o padrão: até que alguém a ligue, a porta de cadastro continua tão
+estrutural quanto a de entrar.
 
 DUAS BARRAS, E NÃO UMA QUE ENCOLHE
 ----------------------------------
@@ -40,7 +48,7 @@ peças escondidas -- e é assim que a referência visual as desenha.
     </div>
     <div class="topo-publico-contas">
       <a class="topo-publico-entrar" href="{% url 'accounts:login' %}">{{ nav.login_label|default:_("Fazer login") }}</a>
-      <a class="btn btn-primary btn-sm" href="{% url 'accounts:signup' %}">{{ nav.signup_label|default:_("Criar minha conta") }}</a>
+      {% if not site_config.signup_disabled %}<a class="btn btn-primary btn-sm" href="{% url 'accounts:signup' %}">{{ nav.signup_label|default:_("Criar minha conta") }}</a>{% endif %}
     </div>
   </nav>
 
@@ -54,7 +62,7 @@ peças escondidas -- e é assim que a referência visual as desenha.
         {% endfor %}
         {% if menu_itens %}<div class="dropdown-sep"></div>{% endif %}
         <a class="dropdown-item" href="{% url 'accounts:login' %}">{{ nav.login_label|default:_("Fazer login") }}</a>
-        <a class="dropdown-item" href="{% url 'accounts:signup' %}">{{ nav.signup_label|default:_("Criar minha conta") }}</a>
+        {% if not site_config.signup_disabled %}<a class="dropdown-item" href="{% url 'accounts:signup' %}">{{ nav.signup_label|default:_("Criar minha conta") }}</a>{% endif %}
       </div>
     </details>
   </nav>

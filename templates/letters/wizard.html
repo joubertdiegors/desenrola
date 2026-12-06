@@ -126,6 +126,24 @@ O indicador "Rascunho salvo" fica: e informacao, nao controle.
       </div>
     </form>
 
+  {% elif step == 3 and letter.manual_host %}
+    {# ------------------------------------------------------------------ #}
+    {# 3 · Anfitrião (carta para terceiros) — campos reais, do mesmo      #}
+    {# jeito que a Etapa 1 (Convidado): nada vem do perfil de quem está   #}
+    {# logado, porque quem está logado não é quem convida. Ver            #}
+    {# services.CAMPOS_DO_ANFITRIAO_MANUAL e Letter.manual_host.          #}
+    {# ------------------------------------------------------------------ #}
+    <div class="notice"><i class="ph-fill ph-info" aria-hidden="true"></i><span>{% translate "Esta carta não usa os dados da sua conta: preencha abaixo os dados de quem convida e hospeda." %}</span></div>
+    <form method="post" id="step-form" class="card wizard-card form-grid" novalidate>
+      {% csrf_token %}
+      {% for row in field_rows %}{% include "letters/_field.html" %}{% endfor %}
+    </form>
+    <div class="wizard-actions">
+      <a class="btn btn-secondary" href="{% url 'letters:step' letter_uuid=letter.uuid step=2 %}"><i class="ph-bold ph-arrow-left" aria-hidden="true"></i>{% translate "Voltar" %}</a>
+      {% include "letters/_sair.html" with form_id="step-form" %}
+      <button type="submit" form="step-form" class="btn btn-primary" data-step-submit>{% translate "Próxima etapa" %}<i class="ph-bold ph-arrow-right" aria-hidden="true"></i></button>
+    </div>
+
   {% elif step == 3 %}
     {# ------------------------------------------------------------------ #}
     {# 3 · Anfitrião — nome/endereço/telefone vêm do perfil (bloqueados); #}

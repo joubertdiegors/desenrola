@@ -52,7 +52,9 @@ def requisitos_de_geracao(context):
 
 
 @register.inclusion_tag("components/botao_gerar_carta.html", takes_context=True)
-def botao_gerar_carta(context, rotulo, classe="btn btn-primary", seta=True, aviso_id=""):
+def botao_gerar_carta(
+    context, rotulo, classe="btn btn-primary", seta=True, aviso_id="", destino="letters:new"
+):
     """
     O botão que leva ao assistente -- ou o mesmo botão desabilitado,
     quando falta confirmação. Uma linha por tela:
@@ -62,6 +64,11 @@ def botao_gerar_carta(context, rotulo, classe="btn btn-primary", seta=True, avis
     O rótulo e as classes mudam de tela para tela (o painel diz
     "Começar"; o histórico, "Gerar Carta Convite"); o que NÃO muda é
     quem decide se ele está liberado.
+
+    `destino` (opcional): o nome da rota que o link abre, sempre
+    `letters:new` a menos que se diga o contrário. Existe para o painel
+    oferecer um SEGUNDO botão, para `letters:new_manual` -- mesma
+    pergunta (`requisitos_de_geracao`), outra porta.
     """
     return {
         "geracao": requisitos_de_geracao(context),
@@ -69,6 +76,7 @@ def botao_gerar_carta(context, rotulo, classe="btn btn-primary", seta=True, avis
         "classe": classe,
         "seta": seta,
         "aviso_id": aviso_id or "aviso-para-gerar",
+        "destino": destino,
     }
 
 

@@ -20,6 +20,7 @@ import logging
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.http import FileResponse, Http404
 from django.shortcuts import redirect, render
@@ -46,6 +47,16 @@ STEP_META = {
         "hint": _(
             "Confirme os seus dados. A carta é sempre emitida em nome do "
             "titular da conta."
+        ),
+    },
+    # A MESMA etapa, carta `manual_host`: quem preenche não é quem
+    # convida, então não há perfil para confirmar -- ver
+    # `_steps_context`.
+    "3_manual": {
+        "title": _("3. Dados de quem convida"),
+        "hint": _(
+            "Preencha os dados da pessoa que convida e hospeda. Esta carta "
+            "não usa os dados da sua conta."
         ),
     },
     4: {
@@ -115,12 +126,12 @@ def _field_rows(fields, form):
     ]
 
 
-@login_required
-@requisitos.exige_requisitos_para_gerar
-def start(request):
+def _start(request, criar_rascunho):
     """
-    Gerar Carta Convite: apresenta a etapa 1 (GET) e cria o rascunho no
-    envio (POST).
+    O corpo comum de `start` e `start_manual`: apresenta a etapa 1 (GET)
+    e cria o rascunho no envio (POST). `criar_rascunho(user, language)`
+    e a UNICA coisa que muda entre as duas entradas -- qual tipo de
+    `Letter` nasce (ver `services.start_draft`/`start_manual_draft`).
 
     O idioma inicial vem da CONFIGURACAO (`DocumentLanguageSettings`,
     editavel no Backoffice) — uma decisao administrativa, nao o idioma da
@@ -144,13 +155,13 @@ def start(request):
     if request.method == "POST":
         if form.is_valid():
             try:
-                letter = services.start_draft(request.user, language)
+                letter = criar_rascunho(request.user, language)
             except DefaultDocumentTemplateMissingError:
-                # `start_draft` resolve o modelo de novo, por conta
-                # propria (o cliente nunca manda um id). Entre a
-                # resolucao la em cima e esta, alguem pode ter
-                # desativado o registro: nenhuma Letter chega a
-                # existir nesse caso -- nada para desfazer, so avisar.
+                # O rascunho resolve o modelo de novo, por conta propria
+                # (o cliente nunca manda um id). Entre a resolucao la em
+                # cima e esta, alguem pode ter desativado o registro:
+                # nenhuma Letter chega a existir nesse caso -- nada para
+                # desfazer, so avisar.
                 return _biblioteca_quebrada(request)
             if letter is None:
                 messages.error(request, DOCUMENT_UNAVAILABLE)
@@ -173,6 +184,33 @@ def start(request):
             "field_rows": _field_rows(fields, form),
         },
     )
+
+
+@login_required
+@requisitos.exige_requisitos_para_gerar
+def start(request):
+    """Gerar Carta Convite: a carta nasce em nome do titular da conta."""
+    return _start(request, services.start_draft)
+
+
+@login_required
+@requisitos.exige_requisitos_para_gerar
+def start_manual(request):
+    """
+    Criar carta para terceiros (`letters:new_manual`): a mesma etapa 1 de
+    `start`, mas o rascunho nasce com `manual_host=True` -- a Etapa 3 vai
+    perguntar os dados de quem convida, em vez de confirmar os do perfil
+    (ver `services.start_manual_draft` e `Letter.manual_host`).
+
+    Exige `letters.create_letter_for_others`, além de tudo que `start`
+    já exige (login, política de geração). É uma permissão administrada
+    PESSOA POR PESSOA, e ninguém a tem por padrão -- ao contrário de
+    `letters.create_letter`, não existe comportamento anterior a
+    preservar aqui (ver `requisitos.CREATE_LETTER_FOR_OTHERS_PERM`).
+    """
+    if not request.user.has_perm(requisitos.CREATE_LETTER_FOR_OTHERS_PERM):
+        raise PermissionDenied
+    return _start(request, services.start_manual_draft)
 
 
 @login_required
@@ -206,6 +244,17 @@ def wizard_step(request, letter_uuid, step):
         messages.error(request, LETTER_NOT_EDITABLE)
         return redirect("letters:detail", letter_uuid=propria.uuid)
 
+    # A permissao de preencher para terceiros e reconferida em CADA
+    # etapa, nao so no inicio: revoga-la tem de travar um rascunho
+    # `manual_host` ja em andamento, do mesmo jeito que revogar
+    # `letters.create_letter` trava qualquer outro rascunho (ver
+    # `requisitos.exige_requisitos_para_gerar`, que ja cobre esse
+    # decorador aqui em cima). Carta comum nao paga este `has_perm`.
+    if letter.manual_host and not request.user.has_perm(
+        requisitos.CREATE_LETTER_FOR_OTHERS_PERM
+    ):
+        raise PermissionDenied
+
     # Voltar e livre; avancar so ate onde os dados sustentam. Isto e o
     # servidor decidindo -- digitar a URL da etapa 5 com a 2 incompleta
     # devolve a pessoa para a 2.
@@ -222,11 +271,16 @@ def wizard_step(request, letter_uuid, step):
 
 
 def _steps_context(letter, step):
+    # A Etapa 3 muda de TITULO E DICA numa carta `manual_host`: nao ha
+    # perfil para confirmar, ha dados de outra pessoa para preencher
+    # (ver STEP_META["3_manual"] e o template, que decide o corpo da
+    # etapa pela mesma flag).
+    chave = "3_manual" if step == HOST_STEP and letter.manual_host else step
     return {
         "letter": letter,
         "step": step,
         "steps": range(1, services.LAST_STEP + 1),
-        "step_info": STEP_META[step],
+        "step_info": STEP_META[chave],
         "reachable_steps": services.reachable_steps(letter),
     }
 
@@ -261,8 +315,15 @@ def _handle_form_step(request, letter, step):
     #
     # Isto vale tambem no POST: tentar enviar a etapa direto, sem passar
     # pela tela, esbarra na mesma checagem.
+    #
+    # NUNCA numa carta `manual_host`: ali nao ha perfil nenhum envolvido
+    # -- os dados do anfitriao sao campos REAIS desta mesma etapa (ver
+    # `services.fields_for_section`), e a validacao deles e a mesma de
+    # qualquer outro campo do formulario, mais abaixo.
     faltando = (
-        services.missing_host_profile_fields(request.user) if step == HOST_STEP else []
+        services.missing_host_profile_fields(request.user)
+        if step == HOST_STEP and not letter.manual_host
+        else []
     )
     if faltando and request.method == "POST":
         messages.error(
@@ -452,14 +513,20 @@ def _finalize(request, letter):
     # faltar algum, a carta nao pode ser finalizada: o snapshot e
     # congelado no fechamento, entao finalizar agora deixaria a carta
     # presa, sem PDF possivel nem depois de corrigir o perfil.
-    missing = services.missing_host_profile_fields(request.user)
-    if missing:
-        messages.error(
-            request,
-            _("Complete o seu perfil antes de finalizar a carta. Falta: %(campos)s.")
-            % {"campos": ", ".join(str(item) for item in missing)},
-        )
-        return redirect("accounts:profile")
+    #
+    # NUNCA numa carta `manual_host`: ali os dados do anfitriao sao
+    # campos REAIS da Etapa 3, e `validate_all_steps` (acima) ja recusou
+    # finalizar se algum deles estiver vazio -- conferir o perfil de
+    # `request.user` aqui seria conferir a pessoa errada.
+    if not letter.manual_host:
+        missing = services.missing_host_profile_fields(request.user)
+        if missing:
+            messages.error(
+                request,
+                _("Complete o seu perfil antes de finalizar a carta. Falta: %(campos)s.")
+                % {"campos": ", ".join(str(item) for item in missing)},
+            )
+            return redirect("accounts:profile")
 
     letter.snapshot = services.build_snapshot(letter, request.user)
     letter.status = Letter.Status.COMPLETED

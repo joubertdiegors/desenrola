@@ -140,6 +140,23 @@ class Letter(TimeStampedModel):
     )
     pdf_sha256 = models.CharField(_("SHA-256 do PDF"), max_length=64, blank=True)
 
+    # Esta carta nasceu na tela de preenchimento manual
+    # (`letters:new_manual`, permissão `create_letter_for_others`): os
+    # dados do anfitrião vêm da Etapa 3 do assistente -- campos reais,
+    # gravados em `data` como qualquer outra etapa --, nunca do perfil de
+    # `user`. `user` continua sendo quem OPERA a conta (dono do rascunho,
+    # do histórico e das permissões), não necessariamente quem convida.
+    #
+    # Falso por padrão: é o comportamento de sempre, em que a carta é
+    # sempre emitida em nome do titular da conta. Ver
+    # `apps.letters.services.build_snapshot` (o único lugar que lê esta
+    # flag para decidir de onde vêm os dados do anfitrião) e
+    # `apps.letters.services.fields_for_section` (decide o que a Etapa 3
+    # pergunta).
+    manual_host = models.BooleanField(
+        _("dados do anfitrião preenchidos manualmente"), default=False
+    )
+
     objects = LetterQuerySet.as_manager()
 
     class Meta:
@@ -148,6 +165,8 @@ class Letter(TimeStampedModel):
         ordering = ["-created_at"]
         permissions = [
             ("view_all_letters", "Pode visualizar cartas de todos os usuários"),
+            ("create_letter", "Pode criar carta convite"),
+            ("create_letter_for_others", "Pode criar carta convite para terceiros"),
         ]
 
     def __str__(self):

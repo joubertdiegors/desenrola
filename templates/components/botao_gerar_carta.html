@@ -20,5 +20,6 @@ nisto, e o servidor tranca a rota de qualquer forma
 (`requisitos.exige_requisitos_para_gerar`) -- o botão é a cortesia, não
 a fechadura.
 
-Contexto: geracao (Requisitos), rotulo, classe, seta, aviso_id.
-{% endcomment %}{% if geracao.pode_gerar %}<a class="{{ classe }}" href="{% url 'letters:new' %}">{{ rotulo }}{% if seta %}<i class="ph-bold ph-arrow-right" aria-hidden="true"></i>{% endif %}</a>{% else %}<button type="button" class="{{ classe }}" disabled aria-describedby="{{ aviso_id }}">{{ rotulo }}{% if seta %}<i class="ph-bold ph-arrow-right" aria-hidden="true"></i>{% endif %}</button>{% endif %}
+Contexto: geracao (Requisitos), rotulo, classe, seta, aviso_id, destino
+(nome da rota -- "letters:new" a menos que a etiqueta diga outra).
+{% endcomment %}{% if geracao.pode_gerar %}<a class="{{ classe }}" href="{% url destino %}">{{ rotulo }}{% if seta %}<i class="ph-bold ph-arrow-right" aria-hidden="true"></i>{% endif %}</a>{% else %}<button type="button" class="{{ classe }}" disabled aria-describedby="{{ aviso_id }}">{{ rotulo }}{% if seta %}<i class="ph-bold ph-arrow-right" aria-hidden="true"></i>{% endif %}</button>{% endif %}

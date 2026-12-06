@@ -21,7 +21,7 @@ Contexto: secoes.hero.
 <section class="hero-texto container">
   <h1>{{ secoes.hero.title }}</h1>
   <p class="hero-lead">{{ secoes.hero.lead }}</p>
-  {% if secoes.hero.cta %}
+  {% if secoes.hero.cta and not site_config.signup_disabled %}
   <div class="hero-actions">
     <a class="btn btn-primary btn-lg" href="{% url 'accounts:signup' %}">{{ secoes.hero.cta }}<i class="ph-bold ph-arrow-right" aria-hidden="true"></i></a>
   </div>

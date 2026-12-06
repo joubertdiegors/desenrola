@@ -14,6 +14,9 @@ urlpatterns = [
     # painel mostra so as mais recentes e aponta para ca.
     path("", views.history, name="history"),
     path("new/", views.start, name="new"),
+    # Preenchimento manual (anfitrião + convidado), permissão
+    # `letters.create_letter_for_others`: ver views.start_manual.
+    path("new/terceiros/", views.start_manual, name="new_manual"),
     path("<uuid:letter_uuid>/step/<int:step>/", views.wizard_step, name="step"),
     path("<uuid:letter_uuid>/pdf/", views.letter_pdf, name="pdf"),
     # A MESMA view, em modo anexo: o navegador baixa em vez de exibir.

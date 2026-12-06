@@ -107,6 +107,28 @@ CATALOGO = (
         titulo=_("Cartas"),
         permissoes=(
             PermissaoAdministrativa(
+                chave="letters.create_letter",
+                rotulo=_("Criar carta convite"),
+                descricao=_(
+                    "Permite que esta pessoa gere uma Carta Convite nova, ou "
+                    "continue uma em rascunho. Toda conta nasce com esta "
+                    "permissão; retirá-la não apaga nada -- a pessoa continua "
+                    "entrando, vendo o histórico e baixando cartas já prontas."
+                ),
+                aplicada_em="letters.requisitos.requisitos_para_gerar",
+            ),
+            PermissaoAdministrativa(
+                chave="letters.create_letter_for_others",
+                rotulo=_("Criar carta convite para terceiros"),
+                descricao=_(
+                    "Abre uma tela onde esta pessoa preenche TAMBÉM os dados de "
+                    "quem convida, em vez de usar os da própria conta -- para "
+                    "emitir uma carta em nome de outra pessoa. Ninguém nasce com "
+                    "esta permissão; é concedida pessoa por pessoa."
+                ),
+                aplicada_em="letters.views.start_manual / wizard_step",
+            ),
+            PermissaoAdministrativa(
                 chave="letters.view_all_letters",
                 rotulo=_("Ver as cartas de todos os usuários"),
                 descricao=_(

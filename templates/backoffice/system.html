@@ -3,9 +3,15 @@
 {% comment %}
 Administração · Sistema.
 
-As configurações globais e institucionais do site: nome, contato e redes
-sociais. São os campos de `content.SiteSettings` que até a Etapa F só o
-Django Admin alcançava, e que nenhuma página mostrava.
+As configurações globais e institucionais do site: nome, contato, redes
+sociais e o interruptor de cadastro. São os campos de
+`content.SiteSettings` que até a Etapa F só o Django Admin alcançava, e
+que nenhuma página mostrava.
+
+O cartão "Cadastro de clientes" (`signup_disabled`) fecha a porta de
+CRIAR conta sem afetar quem já tem uma: esconde os botões "Criar minha
+conta" em todo o site (barra, tela de entrar, banners da Home) e tranca
+a rota no servidor (`accounts.views.signup`). Login nunca é afetado.
 
 O QUE NÃO ESTÁ AQUI, E POR QUÊ
 ------------------------------
@@ -52,6 +58,21 @@ url_dos_idiomas, url_do_email.
       {{ form.site_name }}
       <span class="field-hint">{{ form.site_name.help_text }}</span>
       {% for erro in form.site_name.errors %}<span class="field-error">{{ erro }}</span>{% endfor %}
+    </div>
+  </div>
+
+  <div class="card bo-card">
+    <div class="bo-card-head">
+      <h2>{% translate "Cadastro de clientes" %}</h2>
+      <span class="note d-only">{% translate "Fecha a porta de entrada sem afetar quem já tem conta" %}</span>
+    </div>
+    <div class="field">
+      <label class="field-check" for="{{ form.signup_disabled.id_for_label }}">
+        {{ form.signup_disabled }}
+        {{ form.signup_disabled.label }}
+      </label>
+      <span class="field-hint">{{ form.signup_disabled.help_text }}</span>
+      {% for erro in form.signup_disabled.errors %}<span class="field-error">{{ erro }}</span>{% endfor %}
     </div>
   </div>
 

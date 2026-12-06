@@ -101,6 +101,7 @@ class TestConfiguracao:
         assert atual.contact_phone == ""
         assert atual.contact_address == ""
         assert atual.social_links == {}
+        assert atual.signup_disabled is False
 
     def test_persiste_o_que_foi_gravado(self):
         atual = config()
@@ -360,6 +361,19 @@ class TestTela:
         assert atual.contact_email == "contato@mail.com"
         assert atual.contact_phone == "+32 000 00 00 00"
         assert atual.contact_address == "Rua de Exemplo, 1"
+
+    def test_salvar_fecha_o_cadastro(self, cliente):
+        """
+        O campo é um checkbox desmarcado por padrão: ausente no POST
+        significa "desmarcado", não "sem alteração" -- por isso o
+        payload de FECHAR precisa do campo, e o de REABRIR (BASE puro)
+        precisa dele ausente.
+        """
+        cliente.post(TELA, {**BASE, "signup_disabled": "on"})
+        assert config().signup_disabled is True
+
+        cliente.post(TELA, BASE)
+        assert config().signup_disabled is False
 
     def test_salvar_uma_rede_preserva_o_formato(self, cliente):
         cliente.post(TELA, {**BASE, "social__facebook": "https://exemplo.test/pagina"})

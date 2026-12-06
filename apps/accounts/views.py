@@ -59,9 +59,31 @@ def _safe_next(request):
 @sensitive_post_parameters("password1", "password2")
 @never_cache
 def signup(request):
-    """Criar conta (layouts 1d e 1m). Apos criar, autentica e vai ao dashboard."""
+    """
+    Criar conta (layouts 1d e 1m). Apos criar, autentica e vai ao dashboard.
+
+    Pode ser FECHADA em Sistema (`content.SiteSettings.signup_disabled`):
+    nenhum metodo passa, nem o GET que abriria a tela, nem um POST
+    forjado direto na rota -- esconder os botoes nos templates e so a
+    cortesia, a fechadura e aqui. Quem ja tem conta nao e afetado: o
+    `login_required` de sempre continua liberando login normalmente.
+    """
     if request.user.is_authenticated:
         return redirect("core:dashboard")
+
+    if globais().signup_disabled:
+        messages.info(
+            request,
+            _(
+                "O cadastro de novas contas está temporariamente fechado. "
+                "Se você já tem conta, entre por aqui."
+            ),
+        )
+        destino = _safe_next(request)
+        url = reverse("accounts:login")
+        if destino:
+            url = f"{url}?{urlencode({'next': destino})}"
+        return redirect(url)
 
     if request.method == "POST":
         form = SignupForm(request.POST)

@@ -25,7 +25,7 @@ Contexto: secoes.hero, partes.hero.imagem, cartas_emitidas.
       <h1>{{ secoes.hero.title }}</h1>
       <p class="hero-lead">{{ secoes.hero.lead }}</p>
       <div class="hero-actions">
-        <a class="btn btn-primary btn-lg" href="{% url 'accounts:signup' %}">{{ secoes.hero.cta }}<i class="ph-bold ph-arrow-right" aria-hidden="true"></i></a>
+        {% if not site_config.signup_disabled %}<a class="btn btn-primary btn-lg" href="{% url 'accounts:signup' %}">{{ secoes.hero.cta }}<i class="ph-bold ph-arrow-right" aria-hidden="true"></i></a>{% endif %}
         <span class="hero-alt d-only">{{ secoes.hero.login_prompt }} <a href="{% url 'accounts:login' %}">{{ secoes.hero.login_link }}</a></span>
       </div>
       <p class="hero-alt m-only">{{ secoes.hero.login_prompt }} <a href="{% url 'accounts:login' %}">{{ secoes.hero.login_link }}</a></p>

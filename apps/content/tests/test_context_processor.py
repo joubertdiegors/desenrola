@@ -111,7 +111,9 @@ class TestSuperficieExposta:
 
         Etapa A: nome, logo, favicon. Etapa C: as duas cores do tema.
         Etapa F: contato e redes sociais, junto com a tela de Sistema
-        que os administra e o rodapé que os mostra.
+        que os administra e o rodapé que os mostra. Rodada de fechar o
+        cadastro: `signup_disabled`, junto com a mesma tela de Sistema e
+        os templates públicos que escondem "Criar minha conta".
         """
         nomes = {campo.name for campo in dataclasses.fields(GlobaisDoSite)}
 
@@ -123,6 +125,7 @@ class TestSuperficieExposta:
             "success_color",
             "contact",
             "social",
+            "signup_disabled",
         }
 
     def test_nao_e_o_modelo_inteiro(self, configuracao):

@@ -36,6 +36,26 @@ nesta tela. Uma porta so.
   {% endcomment %}
   {% aviso_para_gerar %}
 
+  {% comment %}
+  Segundo cartão, SÓ para quem tem `letters.create_letter_for_others` --
+  uma permissão que ninguém tem por padrão (ver
+  apps/accounts/admin_permissions.py). Botão sem ação não aparece: é a
+  mesma regra de sempre, agora decidida por permissão, e não só pelos
+  dados da própria conta (`geracao`, que o botão abaixo ainda respeita --
+  revogar `letters.create_letter` ou faltar confirmação desabilita os
+  DOIS cartões, pela mesma etiqueta).
+  {% endcomment %}
+  {% if perms.letters.create_letter_for_others %}
+  <div class="card hero-cta" id="criar-para-terceiros">
+    <div class="hero-cta-icon"><i class="ph ph-users-three" aria-hidden="true"></i></div>
+    <div class="hero-cta-text">
+      <h2>{% translate "Criar carta para terceiros" %}</h2>
+      <p>{% translate "Preencha os dados de quem convida e do convidado — nenhum deles vem da sua conta." %}</p>
+    </div>
+    {% translate "Começar" as rotulo_terceiros %}{% botao_gerar_carta rotulo_terceiros aviso_id="aviso-para-gerar" destino="letters:new_manual" %}
+  </div>
+  {% endif %}
+
   <div class="section-head" id="minhas-cartas">
     <h2>{% translate "Minhas cartas" %}</h2>
     {% comment %}

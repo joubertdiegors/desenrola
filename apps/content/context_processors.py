@@ -114,6 +114,7 @@ class GlobaisDoSite:
     success_color: str
     contact: Contato
     social: tuple
+    signup_disabled: bool
 
 
 def _cor(valor, campo):
@@ -189,6 +190,7 @@ def globais():
             address=registro.contact_address or "",
         ),
         social=_redes(registro.social_links),
+        signup_disabled=bool(registro.signup_disabled),
     )
 
 

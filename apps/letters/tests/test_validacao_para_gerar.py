@@ -487,11 +487,16 @@ class TestCompatibilidade:
 
 class TestUmLugarSo:
     def test_as_views_do_assistente_usam_o_decorador(self):
+        """
+        `start`, `start_manual` e `wizard_step` -- as três entradas do
+        assistente. `start_manual` (carta para terceiros) chegou depois
+        e precisa da MESMA política de geração que `start` já exigia.
+        """
         import pathlib
 
         fonte = pathlib.Path("apps/letters/views.py").read_text(encoding="utf-8")
 
-        assert fonte.count("@requisitos.exige_requisitos_para_gerar") == 2
+        assert fonte.count("@requisitos.exige_requisitos_para_gerar") == 3
 
     def test_os_templates_nao_decidem_sozinhos(self):
         """

@@ -49,7 +49,7 @@ Contexto: secoes.hero, partes.hero.imagem.
       </li>
       {% endfor %}
     </ol>
-    {% if secoes.hero.cta %}
+    {% if secoes.hero.cta and not site_config.signup_disabled %}
     <div class="hero-actions">
       <a class="btn btn-primary btn-lg" href="{% url 'accounts:signup' %}">{{ secoes.hero.cta }}<i class="ph-bold ph-arrow-right" aria-hidden="true"></i></a>
     </div>

@@ -29,7 +29,7 @@ Contexto: secoes.hero, partes.hero.imagem, cartas_emitidas.
     <h1>{{ secoes.hero.title }}{% if secoes.hero.title_realce %} <span class="hero-realce">{{ secoes.hero.title_realce }}</span>{% endif %}</h1>
     <p class="hero-lead">{{ secoes.hero.lead }}</p>
     <div class="hero-actions">
-      <a class="btn btn-primary btn-lg" href="{% url 'accounts:signup' %}">{{ secoes.hero.cta }}<i class="ph-bold ph-arrow-right" aria-hidden="true"></i></a>
+      {% if not site_config.signup_disabled %}<a class="btn btn-primary btn-lg" href="{% url 'accounts:signup' %}">{{ secoes.hero.cta }}<i class="ph-bold ph-arrow-right" aria-hidden="true"></i></a>{% endif %}
       {% if secoes.hero.cta_secundario %}
       <a class="btn btn-secondary btn-lg" href="{% url 'accounts:login' %}">{{ secoes.hero.cta_secundario }}</a>
       {% endif %}

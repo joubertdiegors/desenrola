@@ -134,6 +134,87 @@ def test_cadastro_redireciona_quem_ja_esta_logado(auth_client):
 
 
 # ---------------------------------------------------------------------------
+# Cadastro fechado (Sistema > content.SiteSettings.signup_disabled)
+# ---------------------------------------------------------------------------
+
+
+def _fechar_cadastro():
+    from apps.content.models import SiteSettings
+
+    config = SiteSettings.load()
+    config.signup_disabled = True
+    config.save(update_fields=["signup_disabled"])
+    return config
+
+
+@pytest.mark.django_db
+def test_cadastro_fechado_bloqueia_o_get(client):
+    """A tela nem abre -- não é só o botão que some."""
+    _fechar_cadastro()
+
+    response = client.get(reverse("accounts:signup"))
+
+    assert response.status_code == 302
+    assert response.url.startswith(reverse("accounts:login"))
+
+
+@pytest.mark.django_db
+def test_cadastro_fechado_mostra_o_aviso(client):
+    _fechar_cadastro()
+
+    response = client.get(reverse("accounts:signup"), follow=True)
+
+    assert "temporariamente fechado" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_cadastro_fechado_bloqueia_o_post_tambem(client):
+    """Um POST forjado direto na rota não cria conta -- a fechadura é no servidor."""
+    _fechar_cadastro()
+
+    response = client.post(reverse("accounts:signup"), DADOS_CADASTRO)
+
+    assert response.status_code == 302
+    assert not User.objects.filter(email="sofia@exemplo.be").exists()
+
+
+@pytest.mark.django_db
+def test_cadastro_fechado_preserva_o_next_para_o_login(client):
+    from django.utils.http import urlencode
+
+    _fechar_cadastro()
+    destino = reverse("letters:new")
+
+    response = client.get(reverse("accounts:signup") + f"?next={destino}")
+
+    assert response.url == f"{reverse('accounts:login')}?{urlencode({'next': destino})}"
+
+
+@pytest.mark.django_db
+def test_cadastro_fechado_nao_afeta_quem_ja_tem_conta(client, user):
+    """Fechar cadastro é sobre conta NOVA -- login continua igual."""
+    _fechar_cadastro()
+
+    response = client.post(
+        reverse("accounts:login"), {"username": user.email, "password": SENHA}
+    )
+
+    assert response.status_code == 302
+    assert esta_logado(client)
+
+
+@pytest.mark.django_db
+def test_reabrir_o_cadastro_destranca_na_hora(client):
+    config = _fechar_cadastro()
+    assert client.get(reverse("accounts:signup")).status_code == 302
+
+    config.signup_disabled = False
+    config.save(update_fields=["signup_disabled"])
+
+    assert client.get(reverse("accounts:signup")).status_code == 200
+
+
+# ---------------------------------------------------------------------------
 # Login e logout
 # ---------------------------------------------------------------------------
 

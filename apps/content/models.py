@@ -549,6 +549,21 @@ class SiteSettings(TimeStampedModel):
         validators=[HEX_COLOR_VALIDATOR],
     )
 
+    # Fecha o cadastro de clientes novos sem tocar em login nem em conta
+    # existente. Falso por padrao: o comportamento de sempre e qualquer
+    # visitante poder criar a propria conta. Ver apps.accounts.views.signup
+    # (bloqueia a rota no servidor) e o processador de contexto
+    # (esconde os botoes "Criar minha conta" em toda pagina publica).
+    signup_disabled = models.BooleanField(
+        _("cadastro de clientes encerrado"),
+        default=False,
+        help_text=_(
+            "Oculta os botões \"Criar minha conta\" em todo o site e impede abrir "
+            "um cadastro novo, mesmo digitando o endereço direto. Quem já tem "
+            "conta continua entrando normalmente."
+        ),
+    )
+
     class Meta:
         verbose_name = _("configurações do site")
         verbose_name_plural = _("configurações do site")

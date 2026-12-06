@@ -137,23 +137,36 @@ class SiteSettingsForm(forms.ModelForm):
 
     class Meta:
         model = SiteSettings
-        fields = ("site_name", "contact_email", "contact_phone", "contact_address")
+        fields = (
+            "site_name",
+            "contact_email",
+            "contact_phone",
+            "contact_address",
+            "signup_disabled",
+        )
         widgets = {
             "site_name": forms.TextInput(attrs={"class": "input"}),
             "contact_email": forms.EmailInput(attrs={"class": "input"}),
             "contact_phone": forms.TextInput(attrs={"class": "input"}),
             "contact_address": forms.Textarea(attrs={"class": "input", "rows": 3}),
+            "signup_disabled": forms.CheckboxInput(),
         }
         labels = {
             "site_name": _("Nome do site"),
             "contact_email": _("E-mail de contato"),
             "contact_phone": _("Telefone"),
             "contact_address": _("Endereço"),
+            "signup_disabled": _("Encerrar o cadastro de clientes novos"),
         }
         help_texts = {
             "site_name": _("Aparece no topo das páginas, no rodapé e no título das abas."),
             "contact_email": _(
                 "Vira o link \"Contato\" no rodapé. Em branco, o link não aparece."
+            ),
+            "signup_disabled": _(
+                "Oculta os botões \"Criar minha conta\" em todo o site e impede "
+                "abrir um cadastro novo, mesmo pelo endereço direto. Quem já tem "
+                "conta continua entrando normalmente."
             ),
         }
 

@@ -276,6 +276,24 @@ def start_draft(user, language):
     )
 
 
+def start_manual_draft(user, language):
+    """
+    Como `start_draft`, mas para a tela de preenchimento manual
+    (`letters:new_manual`, permissão `letters.create_letter_for_others`):
+    a Etapa 3 deste rascunho pergunta os dados de quem convida, em vez
+    de confirmar os do perfil de `user` -- ver `Letter.manual_host` e
+    `fields_for_section`.
+
+    `user` continua sendo quem fica dono do rascunho (histórico,
+    permissões, ciclo de vida); não é necessariamente quem convida.
+    """
+    letter = start_draft(user, language)
+    if letter is not None:
+        letter.manual_host = True
+        letter.save(update_fields=["manual_host"])
+    return letter
+
+
 def change_language(letter, language):
     """
     Troca o idioma da carta e, com ele, o documento de destino -- o
@@ -354,6 +372,169 @@ def get_owned_editable_letter(user, letter_uuid):
 # declaracoes (`letters.LetterNotice`) -- ver `fields_for_section`.
 SECAO_DAS_DECLARACOES = "avisos"
 
+# A mesma secao (Etapa 3) muda de CONTEUDO para uma carta `manual_host`
+# -- ver `fields_for_section`.
+SECAO_DO_ANFITRIAO = "anfitriao"
+
+# Os campos da Etapa 3 QUANDO a carta e `manual_host`: quem opera a
+# conta digita os dados de quem convida, em vez de confirmar os do
+# proprio perfil. Lista SINTETICA, deliberadamente FORA do
+# `field_schema` de `apps.doctemplates.official_templates` -- nunca e
+# semeada em nenhum `DocumentTemplate`, e por isso os `order` aqui (101+)
+# nao precisam, e nao devem, competir com os do schema real.
+#
+# Mesmo CONCEITO que `host_confirm` ja cobria -- "estes sao os dados de
+# quem convida e hospeda" --, so que agora DIGITADO, e nao confirmado a
+# partir do perfil. Por isso nao ha campo de confirmacao aqui: nao faria
+# sentido perguntar "confirmo que estes sao os MEUS dados" a quem esta
+# preenchendo os dados de OUTRA pessoa.
+#
+# As CHAVES (`host_full_name`, `host_nationality`, etc.) sao as mesmas
+# que `build_snapshot` ja sabe ler de `Letter.data` quando `manual_host`
+# e verdadeiro -- um lugar so define o vocabulario, o outro so o consome.
+CAMPOS_DO_ANFITRIAO_MANUAL = [
+    {
+        "key": "host_full_name",
+        "type": "text",
+        "required": True,
+        "order": 101,
+        "section": SECAO_DO_ANFITRIAO,
+        "full_width": True,
+        "label": "Nome completo de quem convida",
+        "placeholder": "Nome completo",
+        "help_text": "Digite exatamente como aparece no passaporte ou documento de identidade.",
+        "translations": {
+            "fr": {
+                "label": "Nom complet de la personne qui invite",
+                "placeholder": "Nom complet",
+                "help_text": (
+                    "Saisissez exactement comme indiqué sur le passeport ou la carte "
+                    "d'identité."
+                ),
+            },
+            "nl": {
+                "label": "Volledige naam van de uitnodigende persoon",
+                "placeholder": "Volledige naam",
+                "help_text": (
+                    "Neem exact over zoals vermeld in het paspoort of de "
+                    "identiteitskaart."
+                ),
+            },
+            "en": {
+                "label": "Full name of the person inviting",
+                "placeholder": "Full name",
+                "help_text": "Enter exactly as it appears in the passport or ID document.",
+            },
+        },
+    },
+    {
+        "key": "host_nationality",
+        "type": "nationality",
+        "required": True,
+        "order": 102,
+        "section": SECAO_DO_ANFITRIAO,
+        "label": "Nacionalidade",
+        "placeholder": "Nacionalidade de quem convida",
+        "translations": {
+            "fr": {"label": "Nationalité", "placeholder": "Nationalité de la personne qui invite"},
+            "nl": {
+                "label": "Nationaliteit",
+                "placeholder": "Nationaliteit van de uitnodigende persoon",
+            },
+            "en": {"label": "Nationality", "placeholder": "Inviting person's nationality"},
+        },
+    },
+    {
+        "key": "host_birth_date",
+        "type": "date",
+        "required": True,
+        "order": 103,
+        "section": SECAO_DO_ANFITRIAO,
+        "label": "Data de nascimento",
+        "translations": {
+            "fr": {"label": "Date de naissance"},
+            "nl": {"label": "Geboortedatum"},
+            "en": {"label": "Date of birth"},
+        },
+    },
+    {
+        "key": "host_document_number",
+        "type": "text",
+        "required": True,
+        "order": 104,
+        "section": SECAO_DO_ANFITRIAO,
+        "label": "Número do documento de identidade",
+        "translations": {
+            "fr": {"label": "Numéro de la carte d'identité"},
+            "nl": {"label": "Nummer van de identiteitskaart"},
+            "en": {"label": "ID document number"},
+        },
+    },
+    {
+        "key": "host_address",
+        "type": "text",
+        "required": True,
+        "order": 105,
+        "section": SECAO_DO_ANFITRIAO,
+        "full_width": True,
+        "label": "Endereço completo na Bélgica",
+        "placeholder": "Rua, número, complemento",
+        "translations": {
+            "fr": {
+                "label": "Adresse complète en Belgique",
+                "placeholder": "Rue, numéro, complément",
+            },
+            "nl": {
+                "label": "Volledig adres in België",
+                "placeholder": "Straat, nummer, toevoeging",
+            },
+            "en": {
+                "label": "Full address in Belgium",
+                "placeholder": "Street, number, additional details",
+            },
+        },
+    },
+    {
+        "key": "host_city",
+        "type": "text",
+        "required": True,
+        "order": 106,
+        "section": SECAO_DO_ANFITRIAO,
+        "label": "Cidade",
+        "translations": {
+            "fr": {"label": "Ville"},
+            "nl": {"label": "Stad"},
+            "en": {"label": "City"},
+        },
+    },
+    {
+        "key": "host_phone",
+        "type": "phone",
+        "required": True,
+        "order": 107,
+        "section": SECAO_DO_ANFITRIAO,
+        "label": "Número de telefone",
+        "translations": {
+            "fr": {"label": "Numéro de téléphone"},
+            "nl": {"label": "Telefoonnummer"},
+            "en": {"label": "Phone number"},
+        },
+    },
+    {
+        "key": "host_email",
+        "type": "email",
+        "required": True,
+        "order": 108,
+        "section": SECAO_DO_ANFITRIAO,
+        "label": "E-mail",
+        "translations": {
+            "fr": {"label": "E-mail"},
+            "nl": {"label": "E-mail"},
+            "en": {"label": "Email"},
+        },
+    },
+]
+
 
 def campos_das_declaracoes():
     """
@@ -374,13 +555,22 @@ def fields_for_section(letter, section):
     Os campos da secao indicada, na ordem definida por `order`.
 
     Quase todas vem do `field_schema` do documento -- estrutura, que so
-    muda por migration. A excecao e a secao das declaracoes (etapa 4):
-    o TEXTO delas e cadastro administravel no Backoffice, e por isso vem
-    de `LetterNotice`. O formato entregue e o mesmo nos dois casos, entao
-    o formulario dinamico, a validacao e a revisao nao sabem a diferenca.
+    muda por migration. Duas excecoes:
+
+      avisos     o TEXTO e cadastro administravel no Backoffice
+                 (`LetterNotice`), e nao o `field_schema`;
+      anfitriao  QUANDO `letter.manual_host`, os campos sao os de
+                 `CAMPOS_DO_ANFITRIAO_MANUAL` -- quem opera a conta
+                 digita os dados de quem convida, em vez de confirmar os
+                 do proprio perfil (ver o modulo `Letter.manual_host`).
+
+    O formato entregue e o mesmo nos tres casos, entao o formulario
+    dinamico, a validacao e a revisao nao sabem a diferenca.
     """
     if section == SECAO_DAS_DECLARACOES:
         return campos_das_declaracoes()
+    if section == SECAO_DO_ANFITRIAO and letter.manual_host:
+        return sorted(CAMPOS_DO_ANFITRIAO_MANUAL, key=lambda f: f.get("order", 0))
     return fields_for_section_in(letter.document_template.field_schema, section)
 
 
@@ -390,9 +580,22 @@ def fields_for_section_in(schema, section):
 
 
 def all_fields(letter):
-    """Todos os campos do field_schema, na ordem definida por `order`."""
-    schema = letter.document_template.field_schema or {}
-    return sorted(schema.get("fields", []), key=lambda f: f.get("order", 0))
+    """
+    Todos os campos EFETIVOS do assistente para esta carta, na ordem de
+    `order`.
+
+    Por secao (`fields_for_section`), e nao direto do `field_schema`: e
+    o que faz esta lista -- e a Revisao e a supervisao do Backoffice, que
+    sao os unicos dois lugares que a consomem -- respeitarem as mesmas
+    duas excecoes de conteudo (avisos administraveis, anfitriao manual)
+    que a Etapa 3/4 ja respeitam. Ler o `field_schema` direto aqui
+    mostraria `host_confirm` numa carta `manual_host` -- o campo errado
+    para a pergunta certa.
+    """
+    campos = []
+    for secao in dict.fromkeys(STEP_SECTIONS.values()):
+        campos.extend(fields_for_section(letter, secao))
+    return sorted(campos, key=lambda f: f.get("order", 0))
 
 
 def form_for_step(letter, step, data=None):
@@ -587,18 +790,56 @@ def meta_do_idioma(code, bandeiras=None):
     return {**meta, "flag_url": bandeiras.get(code, "")}
 
 
+def _host_do_perfil(user):
+    """O dict `host` de uma carta comum: os dados vêm do PERFIL de `user`."""
+    return {
+        "full_name": user.full_name,
+        "phone": user.phone,
+        "address": user.get_address_display(),
+        "city": user.city,
+        "document_number": user.document_number,
+        "birth_date": user.birth_date.isoformat() if user.birth_date else "",
+        "email": "",
+    }
+
+
+def _host_manual(dados):
+    """
+    O dict `host` de uma carta `manual_host`: os dados vêm do que foi
+    DIGITADO na Etapa 3 (`CAMPOS_DO_ANFITRIAO_MANUAL`), já gravado em
+    `letter.data` pelo mesmo caminho de qualquer outra etapa.
+
+    `email` entra aqui -- e não fica vazio, como na carta comum -- porque
+    não há `letter.user.email` que sirva: quem opera a conta não é quem
+    convida.
+    """
+    return {
+        "full_name": dados.get("host_full_name") or "",
+        "phone": dados.get("host_phone") or "",
+        "address": dados.get("host_address") or "",
+        "city": dados.get("host_city") or "",
+        "document_number": dados.get("host_document_number") or "",
+        "birth_date": dados.get("host_birth_date") or "",
+        "email": dados.get("host_email") or "",
+    }
+
+
 def build_snapshot(letter, user):
     """
     Congela tudo que influenciou a geracao no momento do fechamento: os
     dados preenchidos, o idioma, a versao do modelo usada e os dados do
-    anfitriao vindos do perfil (nome/telefone/endereco/cidade) -- para a
-    carta continuar reproduzivel mesmo que o usuario edite o perfil
-    depois.
+    anfitriao -- do PERFIL de `user` numa carta comum, ou do que foi
+    DIGITADO na Etapa 3 numa carta `manual_host` (ver `Letter.manual_host`
+    e `_host_manual`) -- para a carta continuar reproduzivel mesmo que o
+    perfil mude, ou que a propria conta deixe de ser usada para preencher
+    cartas de terceiros, depois.
 
-    Do perfil vem tambem o numero do documento de identidade, a data de
-    nascimento e a nacionalidade do anfitriao: sao dados da pessoa, nao
-    da viagem, entao ele os informa uma vez e todas as cartas os
-    reaproveitam.
+    Numa carta comum, do perfil vem tambem o numero do documento de
+    identidade, a data de nascimento e a nacionalidade do anfitriao: sao
+    dados da pessoa, nao da viagem, entao ele os informa uma vez e todas
+    as cartas os reaproveitam. Numa carta `manual_host` esses mesmos
+    dados vem da Etapa 3, pelo mesmo motivo que o convidado sempre teve:
+    sao dados de uma pessoa que nao tem perfil nenhum no Desenrola.
 
     A cidade e congelada SEPARADA do endereco de proposito. O fechamento
     do documento ("Fait à <cidade>, le <data>") usa a cidade de
@@ -606,26 +847,26 @@ def build_snapshot(letter, user):
     reproduzir a carta antiga nunca depende de adivinhar a cidade a
     partir do texto do endereco.
     """
+    host = _host_manual(letter.data) if letter.manual_host else _host_do_perfil(user)
+
     return {
         "data": dict(letter.data),
         "language": letter.language,
         "document_template_slug": letter.document_template.slug,
-        "host": {
-            "full_name": user.full_name,
-            "phone": user.phone,
-            "address": user.get_address_display(),
-            "city": user.city,
-            "document_number": user.document_number,
-            "birth_date": user.birth_date.isoformat() if user.birth_date else "",
-        },
+        "host": host,
         # As nacionalidades entram ja RESOLVIDAS na forma que o documento
-        # usa. `data` guarda o codigo do convidado (estavel) e o do
-        # anfitriao vem do perfil; aqui fica o texto que foi impresso --
-        # e o que faz uma carta emitida continuar igual mesmo que a
-        # nacionalidade seja renomeada ou desativada no cadastro depois.
+        # usa. `data` guarda o codigo do convidado (estavel); o do
+        # anfitriao vem do perfil (`host_code`) numa carta comum, ou --
+        # sem `host_code` -- de `data["host_nationality"]`, que e onde a
+        # Etapa 3 manual grava o que foi escolhido (mesma regra que ja
+        # valia para carta anterior a Etapa que moveu isso para o
+        # perfil; ver `document_nationalities`). Aqui fica o texto que
+        # foi impresso -- e o que faz uma carta emitida continuar igual
+        # mesmo que a nacionalidade seja renomeada ou desativada no
+        # cadastro depois.
         "nationalities": document_nationalities(
             letter.data,
-            host_code=user.nationality and user.nationality.code,
+            host_code=None if letter.manual_host else (user.nationality and user.nationality.code),
             # O idioma do DOCUMENTO, nao o da interface: e ele que
             # escolhe a traducao da nacionalidade.
             language=letter.language,
@@ -811,7 +1052,12 @@ def build_document_context(letter):
         "anfitriao.endereco": host.get("address") or "",
         "anfitriao.cidade": host.get("city") or "",
         "anfitriao.telefone": host.get("phone") or "",
-        "anfitriao.email": letter.user.email or "",
+        # Numa carta comum `host.email` fica sempre vazio (ver
+        # `_host_do_perfil`) e o e-mail impresso e o da propria conta.
+        # Numa carta `manual_host` o snapshot congelou o e-mail digitado
+        # na Etapa 3 -- nunca o de quem OPEROU a tela, que normalmente
+        # nem e quem convida.
+        "anfitriao.email": host.get("email") or letter.user.email or "",
         "estadia.chegada": _data_br(chegada),
         "estadia.partida": _data_br(partida),
         "calculado.duracao_dias": duracao,
